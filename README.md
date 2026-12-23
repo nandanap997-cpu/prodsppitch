@@ -137,8 +137,9 @@ are not guarantees of identification accuracy.
 
 ## 📸 Project Screenshots
 
-Screenshots demonstrating the application will
-be added here.
+### Speaker Identification Result
+
+![Speaker Identification Result](test3.png)
 
 ## 🔮 Future Improvements
 
