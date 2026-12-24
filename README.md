@@ -1,161 +1,158 @@
-# Speaker Pitch Identification
+# 🎤 Speaker Identification Using Pitch
 
-A Python command-line application that identifies a speaker from a `.wav` recording or a live microphone sample.
+A Python-based speaker identification system that combines
+digital signal processing and deep learning to recognize
+speakers from their voice characteristics.
 
-The project uses:
+## 📌 Project Overview
 
-- A pretrained ECAPA-TDNN model from SpeechBrain for voice embeddings.
-- Cosine similarity to compare a test recording with enrolled speaker profiles.
-- Autocorrelation and `librosa.pyin` to calculate and display pitch information.
-- Matplotlib to show the pitch contour and enrolled-speaker pitch comparison.
+Speaker Identification Using Pitch is a speech-processing
+project designed to identify speakers using recorded or
+live microphone audio.
 
-## Features
+The system extracts fundamental frequency (F0) using
+autocorrelation and generates speaker embeddings using
+the pretrained SpeechBrain ECAPA-TDNN model.
 
-- Enroll one or more voice recordings for each speaker.
-- Identify a speaker from an existing WAV file in `test/`.
-- Record and identify a live 1–20 second microphone sample.
-- Reject unknown or ambiguous speakers using similarity thresholds.
-- Display ranked cosine-similarity scores for the closest speakers.
-- Plot the test recording's pitch contour and compare median pitches.
+During identification, the extracted speaker embeddings
+are compared with stored voice profiles using cosine
+similarity.
 
-## Project Screenshots
+The system identifies the most likely speaker or
+returns an unknown-speaker result when the matching
+conditions are not satisfied.
 
-### Interactive menu and identification output
+## ✨ Key Features
 
-![Speaker identification terminal output](docs/images/terminal-output.png)
+- Speaker enrollment using WAV recordings
+- Speaker identification from audio files
+- Live speaker identification using a microphone
+- Fundamental frequency (F0) extraction
+- ECAPA-TDNN speaker embedding extraction
+- Cosine similarity-based speaker matching
+- Unknown-speaker rejection
+- Local JSON database for speaker profiles
+- Pitch visualization using Matplotlib
 
-### Pitch contour and speaker comparison
+## 🛠️ Technologies Used
 
-![Pitch contour and enrolled-speaker pitch comparison](docs/images/identification-result.png)
+- Python
+- NumPy
+- Librosa
+- SciPy
+- SoundFile
+- SoundDevice
+- PyTorch
+- SpeechBrain
+- Matplotlib
+- JSON
 
-The result plot above was generated using the bundled `test/na_test1.wav` test recording. It identified the speaker as `nandana` and shows the pitch contour and median pitch comparison.
+## 🧠 Model Used
 
-## How It Works
+**SpeechBrain ECAPA-TDNN**
 
-1. WAV recordings are placed in the `enroll/` directory.
-2. The application loads the `speechbrain/spkrec-ecapa-voxceleb` model.
-3. Each enrollment recording is split into overlapping 3-second windows.
-4. Each window is converted into a normalized voice embedding.
-5. The embeddings for a speaker are combined into one centroid profile.
-6. Pitch is also extracted with autocorrelation and stored as supporting information.
-7. A test recording is encoded in the same way and compared with each profile.
-8. The strongest match is accepted only when its cosine similarity is at least `0.30` and it is separated from the next-best match by at least `0.01`.
+Pretrained model:
 
-## Project Structure
+`speechbrain/spkrec-ecapa-voxceleb`
 
-```text
-prodsppitch-main/
-├── main.py             # Interactive menu and identification workflow
-├── pitch.py            # Audio loading, pitch extraction, and legacy MFCC helpers
-├── pitchdetection.py   # Compatibility exports for pitch functions
-├── database.json       # Saved enrolled speaker profiles
-├── requirements.txt    # Python dependencies
-├── enroll/             # Speaker enrollment WAV files
-└── test/               # WAV files used for offline identification
+The model generates speaker embeddings that represent
+voice characteristics.
+
+These embeddings are compared with stored speaker
+profiles to identify the speaker.
+
+## ⚙️ Working Principle
+
+1. Capture speech through a microphone or WAV file.
+2. Convert audio to mono at a 16 kHz sampling rate.
+3. Extract pitch using autocorrelation.
+4. Generate speaker embeddings using ECAPA-TDNN.
+5. Compare embeddings with stored speaker profiles.
+6. Calculate cosine similarity scores.
+7. Apply confidence and ambiguity thresholds.
+8. Display the identified speaker or an unknown result.
+9. Visualize pitch information using Matplotlib.
+
+## 📂 Project Structure
+
+    prodsppitch/
+    |
+    |-- main.py
+    |-- pitch.py
+    |-- pitchdetection.py
+    |-- database.json
+    |-- requirements.txt
+    |-- README.md
+    |-- enroll/
+    |-- test/
+
+## 🚀 Installation
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/nandanap997-cpu/prodsppitch.git
 ```
 
-## Requirements
+### 2. Open the Project Directory
 
-- Python 3.12
-- A working microphone for live recording
-- Internet access on the first run to download the SpeechBrain model
-- A graphical desktop environment for the Matplotlib result window
+```bash
+cd prodsppitch
+```
 
-The Python dependencies are:
+### 3. Install Dependencies
 
-- NumPy
-- librosa
-- Matplotlib
-- SoundFile
-- SciPy
-- sounddevice
-- PyTorch
-- torchaudio
-- SpeechBrain
-
-## Installation
-
-From the project directory, create and activate a virtual environment:
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
+```bash
 python -m pip install -r requirements.txt
 ```
 
-## Usage
+## ▶️ Run the Application
 
-Start the application:
-
-```powershell
+```bash
 python main.py
 ```
 
-Choose an action from the menu:
+The application provides three main operations:
 
-```text
-1. Enroll
-2. Identify
-3. Live identify (microphone)
-4. Exit
-```
+1. Enroll speakers using WAV recordings.
+2. Identify speakers from test WAV recordings.
+3. Identify speakers using live microphone input.
 
-### 1. Enroll Speakers
+## 📊 Speaker Identification Method
 
-Add one or more WAV files to `enroll/`, then choose option `1`.
+The system uses cosine similarity to compare
+speaker embeddings.
 
-The name before `.wav` becomes the speaker name. You can add multiple recordings for the same speaker using `Name.wav`, `Name__2.wav`, and `Name__3.wav`.
+A speaker is accepted when:
 
-Example:
+- The highest similarity score is at least 0.30.
+- The difference between the best and second-best
+  similarity scores is at least 0.01.
 
-```text
-enroll/
-├── gayathri.wav
-├── nandana.wav
-└── nandana__2.wav
-```
+Otherwise, the system may return an unknown or
+ambiguous speaker result.
 
-Enrollment extracts voice embeddings and median pitch, then saves the profiles in `database.json`.
+These thresholds are implementation settings and
+are not guarantees of identification accuracy.
 
-### 2. Identify a Test Recording
+## 📸 Project Screenshots
 
-Choose option `2` and enter either:
+### Speaker Identification Result
 
-- A file name such as `na_test1.wav`, or
-- A project-relative path such as `test/na_test1.wav`
+![Speaker Identification Result](test3.png)
 
-The selected file must be inside `test/`.
+## 🔮 Future Improvements
 
-The application prints the detected pitch, an optional `librosa.pyin` pitch comparison, ranked cosine-similarity values, and the final speaker or unknown-speaker result. It also opens a plot for the recording.
+- Improve recognition accuracy through further testing
+- Evaluate performance with additional speakers
+- Add a graphical user interface
+- Explore real-time speaker identification
+- Improve robustness in noisy environments
 
-### 3. Live Microphone Identification
+## 👩‍💻 Developed By
 
-Choose option `3`, enter a duration between 1 and 20 seconds, and speak continuously in a quiet environment. The default duration is 8 seconds.
+**Nandana P**
 
-The temporary recording is analyzed immediately and deleted after identification.
+Project: Speaker Identification Using Pitch
 
-## Audio and Matching Notes
-
-- `pitch.py` resamples audio to 16 kHz and calculates a median voiced pitch from 30 ms frames.
-- The usable pitch range is 70–400 Hz.
-- Speaker matching uses voice embeddings rather than pitch alone.
-- An existing `database.json` created with the older MFCC format must be regenerated by choosing option `1`.
-- No usable enrollment profile is available until enrollment completes successfully.
-- Speaker model files are cached in the user's speaker-pitch cache directory after the first download.
-
-## Output Example
-
-```text
-Detected pitch: 153.8 Hz
-librosa.pyin pitch: 151.4 Hz
-Analyzed 3 overlapping voice window(s) from the recording.
-Closest speaker matches (higher similarity is better):
-  nandana: cosine similarity 0.672
-  gayathri: cosine similarity 0.401
-Speaker: nandana
-```
-
-## Developed By
-
-Nandana P
+Domain: Speech Processing and Speaker Recognition

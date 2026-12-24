@@ -26,7 +26,7 @@ TEST_DIR = PROJECT_DIR / "test"
 DATABASE_PATH = PROJECT_DIR / "database.json"
 # Keep this conservative: the available test clips include quiet and short speech.
 MIN_COSINE_SIMILARITY = 0.30
-AMBIGUITY_MARGIN = 0.01
+AMBIGUITY_MARGIN = 0.05
 EMBEDDING_WINDOW_SECONDS = 3.0
 EMBEDDING_HOP_SECONDS = 1.5
 MODEL_SOURCE = "speechbrain/spkrec-ecapa-voxceleb"
@@ -237,9 +237,9 @@ def identify_speaker() -> None:
 
 def identify_live_speaker() -> None:
     """Record a short microphone sample and identify its speaker."""
-    duration_input = input("Recording duration in seconds [8]: ").strip()
+    duration_input = input("Recording duration in seconds [5]: ").strip()
     try:
-        duration = float(duration_input) if duration_input else 8.0
+        duration = float(duration_input) if duration_input else 5.0
     except ValueError:
         print("Please enter a number of seconds.")
         return
@@ -252,10 +252,7 @@ def identify_live_speaker() -> None:
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
-        print(
-            f"Recording for {duration:g} seconds. Speak continuously "
-            "in a quiet place..."
-        )
+        print(f"Recording for {duration:g} seconds. Speak now...")
         recording = sd.rec(
             int(duration * SAMPLE_RATE),
             samplerate=SAMPLE_RATE,
@@ -307,7 +304,6 @@ def _identify_recording(test_path: Path) -> None:
         for speaker, (_, centroid) in profiles.items()
     }
 
-    identified_speaker: str | None = None
     if similarities:
         ranked_matches = sorted(
             similarities.items(), key=lambda match: match[1], reverse=True
@@ -326,7 +322,6 @@ def _identify_recording(test_path: Path) -> None:
             print(f"  {speaker}: cosine similarity {similarity:.3f}")
         if best_similarity >= MIN_COSINE_SIMILARITY and not ambiguous:
             print(f"Speaker: {best_speaker}")
-            identified_speaker = best_speaker
         else:
             if ambiguous:
                 print(
@@ -338,7 +333,7 @@ def _identify_recording(test_path: Path) -> None:
     else:
         print("Unknown speaker")
 
-    _plot_results(test_path, contour, test_pitch, profiles, identified_speaker)
+    _plot_results(test_path, contour, test_pitch, profiles)
 
 
 def _plot_results(
@@ -346,53 +341,25 @@ def _plot_results(
     contour: np.ndarray,
     test_pitch: float,
     profiles: dict[str, tuple[float, np.ndarray]],
-    identified_speaker: str | None,
 ) -> None:
     """Plot the test pitch contour and enrolled-speaker pitch comparison."""
-    figure, (contour_axis, speakers_axis) = plt.subplots(2, 1, figsize=(8, 6))
-    speaker_label = identified_speaker if identified_speaker else "Unknown speaker"
-    figure.text(
-        0.5,
-        0.98,
-        f"Speaker: {speaker_label}",
-        ha="center",
-        va="top",
-        fontsize=18,
-        fontweight="bold",
-        bbox={"boxstyle": "round,pad=0.4", "facecolor": "white", "alpha": 0.9},
-    )
-    figure.suptitle(
-        f"Audio: {test_path.name}",
-        y=0.92,
-        fontsize=11,
-    )
+    figure, (contour_axis, speakers_axis) = plt.subplots(2, 1, figsize=(10, 8))
 
     # Each contour sample is spaced one hop apart; NaNs leave unvoiced frames blank.
     times = np.arange(contour.size) * HOP_LENGTH / SAMPLE_RATE
     contour_axis.plot(times, contour, linewidth=1.2)
-    contour_axis.text(
-        0.02,
-        0.95,
-        f"Speaker: {speaker_label}",
-        transform=contour_axis.transAxes,
-        fontsize=12,
-        fontweight="bold",
-        verticalalignment="top",
-        bbox={"boxstyle": "round,pad=0.4", "facecolor": "white", "alpha": 0.85},
-    )
     contour_axis.set_title(f"Pitch contour: {test_path.name}")
     contour_axis.set_xlabel("Time (seconds)")
     contour_axis.set_ylabel("Pitch (Hz)")
     contour_axis.set_ylim(MIN_PITCH_HZ, MAX_PITCH_HZ)
     contour_axis.grid(True, alpha=0.3)
 
-    speaker_names = list(profiles)
+    speaker_names = [
+        speaker for speaker, (pitch_hz, _) in profiles.items() if pitch_hz > 0.0
+    ]
     speaker_pitches = [profiles[speaker][0] for speaker in speaker_names]
     if speaker_names:
         speakers_axis.bar(speaker_names, speaker_pitches, color="steelblue")
-        speakers_axis.tick_params(axis="x", labelrotation=35)
-        for label in speakers_axis.get_xticklabels():
-            label.set_horizontalalignment("right")
     if test_pitch > 0.0:
         speakers_axis.axhline(
             test_pitch, color="red", linestyle="--", label="Test pitch"
@@ -402,7 +369,7 @@ def _plot_results(
     speakers_axis.set_xlabel("Speaker")
     speakers_axis.set_ylabel("Pitch (Hz)")
     speakers_axis.grid(True, axis="y", alpha=0.3)
-    figure.tight_layout(rect=(0, 0, 1, 0.88))
+    figure.tight_layout()
     plt.show()
 
 
